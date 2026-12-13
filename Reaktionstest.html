@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reaktionstest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: verspielt, sportlich, knapp
+   IDEA: eine Startampel an der Rennstrecke
+   PICTURE: große Signalscheibe in einem Ampelgehäuse, die selbst das Spielfeld ist
+   COLOUR and TYPE: Asphalt-Dunkel, Signalrot/-gelb/-grün; Rubik
+   LAYOUT: Titel, darunter die Ampel als Hauptfläche, Ergebnisse als Reihe darunter */
+:root{color-scheme:light dark;--bg:light-dark(#e9ecef,#14171c);--ink:light-dark(#15181d,#eef1f4);--muted:light-dark(#5b636e,#9aa3ad);--box:light-dark(#20242b,#0b0d10);--red:#ff3b3b;--amber:#ffb020;--green:#22d36b;--card:light-dark(#fff,#1d2128)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:900px;margin:0 auto}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0 0 6px;font-weight:800;text-wrap:balance}
+.sub{color:var(--muted);margin:0 0 24px}
+.house{background:var(--box);border-radius:28px;padding:clamp(14px,3vw,24px);box-shadow:0 18px 40px rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.08);position:relative}
+.house::before,.house::after{content:"";position:absolute;top:50%;width:14px;height:60px;background:var(--box);border-radius:6px;transform:translateY(-50%)}
+.house::before{left:-10px}.house::after{right:-10px}
+.lamps{display:flex;gap:10px;justify-content:center;margin-bottom:14px}
+.lamps i{width:22px;height:22px;border-radius:50%;background:#2c3138;transition:background .15s,box-shadow .15s}
+.lamps i.on{box-shadow:0 0 14px currentColor}
+#pad{width:100%;min-height:clamp(260px,48vh,420px);border:0;border-radius:20px;cursor:pointer;font:inherit;color:#fff;display:grid;place-items:center;text-align:center;padding:20px;background:radial-gradient(circle at 50% 35%,#3a4049,#23272e);transition:background .08s;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:manipulation}
+#pad:focus-visible{outline:4px solid var(--amber);outline-offset:4px}
+#pad.wait{background:radial-gradient(circle at 50% 35%,#ff6a6a,#c81e1e)}
+#pad.go{background:radial-gradient(circle at 50% 35%,#5cf097,#119a48)}
+#pad.early{background:radial-gradient(circle at 50% 35%,#ffcf6b,#d98400);color:#2a1a00}
+.big{display:block;font-size:clamp(40px,10vw,76px);font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
+.small{display:block;font-size:17px;opacity:.9;margin-top:8px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+.stat{background:var(--card);border-radius:16px;padding:14px 16px}
+.stat b{display:block;font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat span{color:var(--muted);font-size:14px}
+h2{font-size:20px;margin:28px 0 10px}
+#hist{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}
+#hist li{display:flex;align-items:center;gap:10px}
+#hist .bar{flex:1;height:12px;border-radius:6px;background:light-dark(#d5dae0,#2a2f37);overflow:hidden}
+#hist .bar i{display:block;height:100%;background:var(--green);border-radius:6px}
+#hist .t{width:72px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.empty{color:var(--muted)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+button.ghost{min-height:44px;padding:0 18px;border-radius:12px;border:2px solid var(--muted);background:transparent;color:var(--ink);font:600 16px Rubik,sans-serif;cursor:pointer}
+button.ghost:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.hint{color:var(--muted);font-size:14px;margin-top:12px}
+@media(max-width:600px){.stats{grid-template-columns:1fr 1fr}.stats .stat:last-child{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="band">
+  <h1>Wie schnell bist du?</h1>
+  <p class="sub">Warte, bis die Ampel grün wird, dann so schnell wie möglich tippen.</p>
+  <div class="house">
+    <div class="lamps" aria-hidden="true"><i id="l1"></i><i id="l2"></i><i id="l3"></i></div>
+    <button id="pad" aria-live="polite"><span><span class="big" id="msg">Start</span><span class="small" id="sub">Tippen, klicken oder Leertaste</span></span></button>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="sLast">–</b><span>Letzter Versuch</span></div>
+    <div class="stat"><b id="sAvg">–</b><span>Schnitt (letzte 5)</span></div>
+    <div class="stat"><b id="sBest">–</b><span>Bestzeit</span></div>
+  </div>
+  <h2>Deine letzten Versuche</h2>
+  <ul id="hist"></ul>
+  <div class="row"><button class="ghost" id="reset">Zurücksetzen</button></div>
+  <p class="hint">Gut zu wissen: Die meisten Menschen liegen zwischen 200 und 300 ms.</p>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const pad=$('pad'),msg=$('msg'),sub=$('sub'),lamps=[$('l1'),$('l2'),$('l3')];
+let state='idle',timer=null,t0=0,times=[],best=null;
+try{const d=JSON.parse(localStorage.getItem('rt')||'{}');times=d.times||[];best=d.best??null}catch(e){}
+const save=()=>{try{localStorage.setItem('rt',JSON.stringify({times,best}))}catch(e){}};
+const rate=ms=>ms<180?'Blitzschnell! ⚡':ms<230?'Richtig stark!':ms<290?'Solide!':ms<380?'Geht noch besser':'Kaffee holen? ☕';
+function setLamps(n,color){lamps.forEach((l,i)=>{const on=i<n;l.classList.toggle('on',on);l.style.background=on?color:'';l.style.color=color})}
+function render(){
+  const last=times[times.length-1],five=times.slice(-5);
+  $('sLast').textContent=last?last+' ms':'–';
+  $('sAvg').textContent=five.length?Math.round(five.reduce((a,b)=>a+b,0)/five.length)+' ms':'–';
+  $('sBest').textContent=best?best+' ms':'–';
+  const h=times.slice(-8).reverse();
+  $('hist').innerHTML=h.length?h.map(t=>`<li><div class="bar"><i style="width:${Math.max(6,Math.min(100,(600-t)/5))}%"></i></div><span class="t">${t} ms</span></li>`).join(''):'<li class="empty">Noch keine Versuche – los geht’s!</li>';
+}
+function start(){
+  state='wait';pad.className='wait';msg.textContent='Warte…';sub.textContent='Noch nicht tippen!';
+  setLamps(0);let n=0;
+  const step=()=>{n++;setLamps(n,'var(--red)');if(n<3)timer=setTimeout(step,450)};
+  timer=setTimeout(step,200);
+  const delay=1600+Math.random()*2600;
+  clearTimeout(window._go);window._go=setTimeout(()=>{clearTimeout(timer);state='go';pad.className='go';setLamps(3,'var(--green)');msg.textContent='JETZT!';sub.textContent='';t0=performance.now()},delay);
+}
+function press(){
+  if(state==='idle'||state==='done'||state==='early'){start();return}
+  if(state==='wait'){clearTimeout(timer);clearTimeout(window._go);state='early';pad.className='early';setLamps(3,'var(--amber)');msg.textContent='Zu früh!';sub.textContent='Tippen für neuen Versuch';return}
+  if(state==='go'){
+    const ms=Math.round(performance.now()-t0);
+    times.push(ms);if(times.length>50)times.shift();
+    if(!best||ms<best)best=ms;save();
+    state='done';pad.className='';setLamps(0);
+    msg.textContent=ms+' ms';sub.textContent=(ms===best?'Neue Bestzeit! ':'')+rate(ms)+' · Tippen für nochmal';
+    render();
+  }
+}
+pad.addEventListener('pointerdown',e=>{e.preventDefault();press()});
+pad.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)press()}});
+document.addEventListener('keydown',e=>{if(e.key===' '&&document.activeElement!==pad&&!e.repeat&&e.target.tagName!=='BUTTON'){e.preventDefault();press()}});
+$('reset').addEventListener('click',()=>{times=[];best=null;save();render();state='idle';pad.className='';setLamps(0);msg.textContent='Start';sub.textContent='Tippen, klicken oder Leertaste'});
+render();
+}
+</script>
+</body>
+</html>
