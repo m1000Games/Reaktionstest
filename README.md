@@ -2,7 +2,7 @@
 
 Wie schnell bist du? Warte, bis die Ampel grün wird, und tippe so schnell wie möglich.
 
-▶️ **Jetzt spielen:** https://claude.ai/artifact/1PmvsCzWsgBVRR2RusZQbK
+▶️ **Jetzt spielen:** https://m1000games.github.io/Reaktionstest/
 
 ## So funktioniert's
 
