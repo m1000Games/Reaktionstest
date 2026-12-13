@@ -47,4 +47,4 @@ Keine Installation und keine Abhängigkeiten. Die Schrift Rubik kommt von Google
 
 ## Lizenz
 
-Alle Rechte vorbehalten © M1000 Games. Lege hier eine Lizenz fest, bevor du das Projekt öffentlich machst (z. B. MIT).
+[Alle Rechte vorbehalten © M1000 Games.](LICENSE.md)
